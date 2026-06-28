@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Форум Матрешка РП</title>
+    <style>
+        :root {
+            --bg: #0d0d0d;
+            --card: #1a1a1a;
+            --border: #333;
+            --text: #eee;
+            --text-secondary: #999;
+            --accent: #8a2be2;
+            --danger: #e74c3c;
+            --success: #2ecc71;
+            --warning: #f1c40f;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; padding: 16px; min-height: 100vh; }
+        .container { max-width: 680px; margin: 0 auto; }
+        header { text-align: center; margin-bottom: 24px; }
+        h1 { font-size: 28px; letter-spacing: 1px; text-transform: uppercase; color: var(--text); }
+        .legal-notice { background: #1a1a2e; border: 1px solid #444; border-radius: 8px; padding: 10px 14px; font-size: 12px; color: var(--text-secondary); display: flex; align-items: flex-start; gap: 8px; margin-top: 8px; }
+        .legal-notice strong { color: var(--warning); }
+        .btn {
+            display: inline-block; padding: 8px 18px; border-radius: 20px; border: none;
+            font-weight: 600; font-size: 14px; cursor: pointer; transition: all 0.2s;
+            text-decoration: none; background: var(--accent); color: #fff;
+            box-shadow: 0 4px 12px rgba(138, 43, 226, 0.3);
+        }
+        .btn:hover { transform: translateY(-2px); background: #7a1cb9; }
+        .btn-danger { background: var(--danger); }
+        .btn-danger:hover { background: #c0392b; }
+        .btn-success { background: var(--success); color: #000; }
+        .btn-success:hover { background: #27ae60; }
+        .btn-warning { background: var(--warning); color: #000; }
+        .btn-warning:hover { background: #f39c12; }
+        .btn-sm { padding: 4px 12px; font-size: 12px; }
+        .btn-block { display: block; width: 100%; }
+        .register-btn {
+            position: fixed; top: 16px; right: 16px; z-index: 100;
+            background: var(--accent); color: #fff; padding: 8px 18px;
+            border-radius: 20px; border: none; font-weight: 600;
+            box-shadow: 0 4px 12px rgba(138,43,226,0.4); cursor: pointer;
+        }
+        .profile-icon {
+            position: fixed; top: 16px; right: 16px; z-index: 100;
+            width: 44px; height: 44px; border-radius: 50%;
+            background: var(--accent); color: #fff;
+            display: none; align-items: center; justify-content: center;
+            font-weight: bold; font-size: 18px; cursor: pointer;
+            box-shadow: 0 4px 12px rgba(138,43,226,0.4);
+            background-size: cover; background-position: center;
+            border: 2px solid var(--border);
+        }
+        .profile-icon.visible { display: flex; }
+        .modal {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.7); z-index: 2000; justify-content: center; align-items: center;
+        }
+        .modal.active { display: flex; }
+        .modal-content {
+            background: var(--card); border: 1px solid var(--border);
+            border-radius: 16px; padding: 24px; max-width: 420px; width: 90%;
+            max-height: 90vh; overflow-y: auto; position: relative;
+        }
+        .modal-close {
+            position: absolute; top: 8px; right: 12px;
+            background: none; border: none; color: var(--text-secondary);
+            font-size: 24px; cursor: pointer;
+        }
+        .modal-close:hover { color: var(--text); }
+        .modal-title { font-size: 22px; font-weight: 600; margin-bottom: 4px; }
+        .modal-subtitle { font-size: 14px; color: var(--text-secondary); margin-bottom: 16px; }
+        .form-group { margin-bottom: 14px; }
+        .form-label { display: block; font-size: 13px; color: var(--text-secondary); margin-bottom: 4px; }
+        .form-input, .form-textarea {
+            width: 100%; padding: 10px; background: #222; border: 1px solid #444;
+            border-radius: 6px; color: #fff; font-size: 14px; box-sizing: border-box;
+        }
+        .form-input:focus, .form-textarea:focus { outline: none; border-color: var(--accent); }
+        .form-textarea { resize: vertical; min-height: 60px; font-family: inherit; }
+        .debug-log { 
+            background: #1a1a2e; border: 1px solid #444; border-radius: 8px; 
+            padding: 8px 10px; margin: 8px 0; font-size: 11px; 
+            color: var(--text-secondary); max-height: 120px; overflow-y: auto;
+            font-family: monospace;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+        .debug-log .error-text { color: var(--danger); }
+        .debug-log .success-text { color: var(--success); }
+        .debug-log .info-text { color: var(--warning); }
+        .forum-wrapper { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
+        .forum-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+        .forum-title { font-size: 18px; font-weight: 600; }
+        .topic-item { padding: 14px 0; border-bottom: 1px solid var(--border); }
+        .topic-item:last-child { border-bottom: none; }
+        .topic-title { font-size: 18px; font-weight: 600; color: var(--text); }
+        .topic-meta { font-size: 13px; color: var(--text-secondary); margin: 6px 0; display: flex; flex-wrap: wrap; gap: 10px; }
+        .topic-meta span { background: #2a2a2a; padding: 2px 10px; border-radius: 12px; }
+        .topic-meta .author { cursor: pointer; }
+        .topic-meta .author:hover { text-decoration: underline; }
+        .topic-desc { font-size: 14px; color: var(--text-secondary); margin: 8px 0; }
+        .empty-state { text-align: center; padding: 40px 20px; color: var(--text-secondary); }
+        .empty-state h2 { color: var(--text); font-size: 20px; margin-bottom: 8px; }
+        .id-block {
+            background: #222; border: 1px solid #444; border-radius: 8px;
+            padding: 10px 14px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+            margin: 12px 0;
+        }
+        .id-block .label { font-size: 12px; color: var(--text-secondary); }
+        .id-block .value { font-family: monospace; font-size: 16px; font-weight: 600; flex: 1; word-break: break-all; }
+        .status-badge { display: inline-block; padding: 2px 12px; border-radius: 12px; font-size: 12px; font-weight: 600; margin-top: 4px; }
+        .status-badge.owner { background: var(--warning); color: #000; }
+        .status-badge.admin { background: #e67e22; color: #fff; }
+        .status-badge.moderator { background: #3498db; color: #fff; }
+        .status-badge.player { background: #2ecc71; color: #000; }
+        .status-badge.newcomer { background: #95a5a6; color: #fff; }
+        .status-badge.banned { background: var(--danger); color: #fff; }
+        .admin-panel { margin-top: 16px; padding: 12px; background: #222; border-radius: 8px; border: 1px solid #444; display: none; }
+        .admin-panel.visible { display: block; }
+        .admin-panel-title { font-size: 14px; font-weight: 600; color: var(--warning); margin-bottom: 8px; }
+        .admin-input-group { display: flex; gap: 8px; flex-wrap: wrap; }
+        .admin-input-group .form-input { flex: 1; min-width: 100px; }
+        .profile-avatar {
+            width: 80px; height: 80px; border-radius: 50%;
+            background: var(--accent); margin: 0 auto 12px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 32px; color: #fff; font-weight: bold;
+            background-size: cover; background-position: center;
+            border: 2px solid var(--border);
+        }
+        .profile-username { font-size: 22px; font-weight: 600; text-align: center; }
+        .profile-bio { font-size: 14px; color: var(--text-secondary); text-align: center; margin: 4px 0; }
+        .profile-id { font-size: 14px; color: var(--text-secondary); text-align: center; font-family: monospace; }
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+    <!-- Кнопка регистрации -->
+    <button class="register-btn" id="regTrigger">Зарегистрироваться</button>
+    <!-- Иконка профиля -->
+    <div class="profile-icon" id="profileIcon"></div>
+
+    <!-- Модалка регистрации -->
+    <div class="modal" id="registerModal">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeModal('registerModal')">&times;</button>
+            <div class="modal-title">👋 Добро пожаловать!</div>
+            <div class="modal-subtitle">Создайте аккаунт, чтобы присоединиться</div>
+            <div id="registerDebug" class="debug-log hidden"></div>
+            <form id="registerForm">
+                <div class="form-group">
+                    <label class="form-label">Имя пользователя</label>
+                    <input type="text" id="regUsername" class="form-input" placeholder="Придумайте ник" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Пароль</label>
+                    <input type="password" id="regPassword" class="form-input" placeholder="Минимум 6 символов" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Повторите пароль</label>
+                    <input type="password" id="regPasswordConfirm" class="form-input" placeholder="Повторите пароль" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Описание (публично)</label>
+                    <textarea id="regBio" class="form-textarea" placeholder="Расскажите о себе (без личных данных!)"></textarea>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Аватар (URL)</label>
+                    <input type="url" id="regAvatar" class="form-input" placeholder="https://example.com/avatar.jpg">
+                </div>
+                <button type="submit" class="btn btn-success btn-block">Создать аккаунт</button>
+                <button type="button" class="btn btn-block" style="background:#444;margin-top:8px;" onclick="closeModal('registerModal')">Отмена</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Модалка профиля -->
+    <div class="modal" id="profileModal">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeModal('profileModal')">&times;</button>
+            <div class="profile-avatar" id="profileAvatarDisplay"></div>
+            <div class="profile-username" id="profileUsernameDisplay"></div>
+            <div class="profile-bio" id="profileBioDisplay"></div>
+            <div class="profile-id" id="profileIdDisplay"></div>
+            <div id="profileStatusDisplay"></div>
+            <div class="id-block">
+                <span class="label">🔗 Ссылка на профиль</span>
+                <input type="text" id="profileLinkInput" readonly style="flex:1;background:#222;border:none;color:#eee;font-size:12px;padding:4px;min-width:120px;">
+                <button class="btn btn-sm" onclick="copyProfileLink()">📋 Копировать</button>
+            </div>
+            <div class="id-block">
+                <span class="label">🔑 Ваш ID</span>
+                <span class="value" id="profileIdCopy"></span>
+                <button class="btn btn-sm" onclick="copyId()">📋 Копировать</button>
+            </div>
+            <form id="profileForm">
+                <div class="form-group">
+                    <label class="form-label">Аватар (URL)</label>
+                    <input type="text" id="profileAvatarInput" class="form-input" placeholder="https://example.com/avatar.jpg">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Имя пользователя</label>
+                    <input type="text" id="profileUsernameInput" class="form-input" placeholder="Новое имя" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Описание</label>
+                    <textarea id="profileBioInput" class="form-textarea" placeholder="Расскажите о себе"></textarea>
+                </div>
+                <div class="admin-panel" id="adminPanel">
+                    <div class="admin-panel-title">⚙️ Админ-панель</div>
+                    <div class="admin-input-group">
+                        <input type="text" id="adminTargetId" class="form-input" placeholder="ID пользователя" maxlength="9">
+                        <button type="button" class="btn btn-danger btn-sm" onclick="banUser()">Забанить</button>
+                        <button type="button" class="btn btn-success btn-sm" onclick="unbanUser()">Разбанить</button>
+                    </div>
+                </div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:16px;">
+                    <button type="submit" class="btn" style="flex:1;background:var(--accent);">Сохранить</button>
+                    <button type="button" class="btn btn-danger" style="flex:1;" onclick="deleteAccount()">Удалить аккаунт</button>
+                    <button type="button" class="btn" style="flex:1;background:#444;" onclick="closeModal('profileModal')">Закрыть</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Модалка просмотра профиля -->
+    <div class="modal" id="viewProfileModal">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeModal('viewProfileModal')">&times;</button>
+            <div class="profile-avatar" id="viewAvatarDisplay"></div>
+            <div class="profile-username" id="viewUsernameDisplay"></div>
+            <div class="profile-bio" id="viewBioDisplay"></div>
+            <div class="profile-id" id="viewIdDisplay"></div>
+            <div id="viewStatusDisplay"></div>
+            <button class="btn btn-block" style="background:#444;margin-top:12px;" onclick="closeModal('viewProfileModal')">Закрыть</button>
+        </div>
+    </div>
+
+    <!-- Модалка создания темы -->
+    <div class="modal" id="createTopicModal">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeModal('createTopicModal')">&times;</button>
+            <div class="modal-title">📝 Создать тему</div>
+            <div class="modal-subtitle">Заполните информацию</div>
+            <form id="createTopicForm">
+                <div class="form-group">
+                    <label class="form-label">Название темы</label>
+                    <input type="text" id="topicTitle" class="form-input" placeholder="Название" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Описание</label>
+                    <textarea id="topicDesc" class="form-textarea" placeholder="Опишите тему" required></textarea>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Категория</label>
+                    <input type="text" id="topicCategory" class="form-input" placeholder="Общее, Игры, Помощь...">
+                </div>
+                <button type="submit" class="btn btn-success btn-block">Создать</button>
+                <button type="button" class="btn btn-block" style="background:#444;margin-top:8px;" onclick="closeModal('createTopicModal')">Отмена</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Основной контейнер -->
+    <div class="container">
+        <header>
+            <h1>Форум Матрешка РП</h1>
+            <div class="legal-notice">
+                <span>⚖️</span>
+                <div><strong>Анонимный форум.</strong> Мы не собираем ФИО, телефон, email. Берегите свои личные данные!</div>
+            </div>
+        </header>
+        <div class="forum-wrapper">
+            <div id="forumContent"></div>
+        </div>
+    </div>
+
+    <script>
+        // =============================================
+        // ✅ ВАШ API URL
+        // =============================================
+        const API_URL = 'https://script.google.com/macros/s/AKfycbzSm87CmOEDV0jcxOQA9XDhy8S2C7A33UfhQv1myrpnWMeynff8uQA-JIal-O_vSrlEQA/exec';
+
+        // =============================================
+        // ЛОГГЕР
+        // =============================================
+        function addDebugLog(message, type = 'info') {
+            const logEl = document.getElementById('registerDebug');
+            if (!logEl) return;
+            logEl.classList.remove('hidden');
+            const time = new Date().toLocaleTimeString();
+            const colors = { error: 'error-text', success: 'success-text', info: 'info-text' };
+            const colorClass = colors[type] || 'info-text';
+            logEl.innerHTML += `<div class="${colorClass}">[${time}] ${message}</div>`;
+            logEl.scrollTop = logEl.scrollHeight;
+            console.log(`[${type.toUpperCase()}] ${message}`);
+        }
+
+        function clearDebugLog() {
+            const logEl = document.getElementById('registerDebug');
+            if (logEl) { logEl.innerHTML = ''; logEl.classList.add('hidden'); }
+        }
+
+        // =============================================
+        // ОБЩИЕ ФУНКЦИИ
+        // =============================================
+        function showModal(id) { document.getElementById(id).classList.add('active'); }
+        function closeModal(id) { document.getElementById(id).classList.remove('active'); clearDebugLog(); }
+
+        function getCurrentUser() {
+            try { const data = localStorage.getItem('forum_user'); return data ? JSON.parse(data) : null; } catch { return null; }
+        }
+        function setCurrentUser(user) { localStorage.setItem('forum_user', JSON.stringify(user)); }
+        function clearCurrentUser() { localStorage.removeItem('forum_user'); }
+        function escapeHtml(text) {
+            if (!text) return '';
+            const map = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' };
+            return text.replace(/[&<>"']/g, m => map[m]);
+        }
+        function getProfileLink(userId) { return window.location.origin + window.location.pathname + '?user=' + userId; }
+
+        // =============================================
+        // API ВЫЗОВЫ (ИСПРАВЛЕННЫЕ)
+        // =============================================
+        async function apiCall(action, data = {}) {
+            addDebugLog(`📤 Запрос: ${action}`, 'info');
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    mode: 'cors',
+                    headers: { 
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify({ action, ...data })
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                
+                const result = await response.json();
+                addDebugLog(`📥 Ответ получен (${JSON.stringify(result).length} символов)`, 'success');
+                return result;
+            } catch (error) {
+                addDebugLog(`❌ Ошибка: ${error.message}`, 'error');
+                console.error('API Error:', error);
+                throw error;
+            }
+        }
+
+        async function getUsers() { 
+            try {
+                const res = await apiCall('getUsers'); 
+                return res.success ? res.data : [];
+            } catch { return []; }
+        }
+        
+        async function getUserById(id) { 
+            try {
+                const res = await apiCall('getUser', { id }); 
+                return res.success ? res.data : null;
+            } catch { return null; }
+        }
+        
+        async function registerUser(username, password, bio, avatar) { 
+            return await apiCall('register', { username, password, bio, avatar }); 
+        }
+        
+        async function updateUser(userId, userData) { 
+            return await apiCall('updateUser', { userId, userData }); 
+        }
+        
+        async function deleteUser(userId) { 
+            return await apiCall('deleteUser', { userId }); 
+        }
+        
+        async function banUserAPI(adminId, targetId) { 
+            return await apiCall('ban', { adminId, targetId }); 
+        }
+        
+        async function unbanUserAPI(adminId, targetId) { 
+            return await apiCall('unban', { adminId, targetId }); 
+        }
+        
+        async function getTopics() { 
+            try {
+                const res = await apiCall('getTopics'); 
+                return res.success ? res.data : [];
+            } catch { return []; }
+        }
+        
+        async function createTopicAPI(title, description, author, authorId, category) { 
+            return await apiCall('createTopic', { title, description, author, authorId, category }); 
+        }
+        
+        async function deleteTopicAPI(topicId, adminId) { 
+            return await apiCall('deleteTopic', { topicId, adminId }); 
+        }
+
+        // =============================================
+        // АВТОРИЗАЦИЯ
+        // =============================================
+        async function initAuth() {
+            const user = getCurrentUser();
+            const btn = document.getElementById('regTrigger');
+            const icon = document.getElementById('profileIcon');
+            if (user) {
+                try {
+                    const userData = await getUserById(user.id);
+                    if (userData && !userData.isBanned) {
+                        btn.style.display = 'none';
+                        icon.classList.add('visible');
+                        if (userData.avatar && userData.avatar.startsWith('http')) {
+                            icon.style.backgroundImage = `url('${userData.avatar}')`;
+                            icon.textContent = '';
+                        } else {
+                            icon.style.backgroundImage = 'none';
+                            icon.textContent = userData.username.charAt(0).toUpperCase();
+                        }
+                        setCurrentUser(userData);
+                        renderForum();
+                        return;
+                    }
+                } catch (e) { 
+                    addDebugLog(`⚠️ Ошибка проверки: ${e.message}`, 'error');
+                }
+                clearCurrentUser();
+                btn.style.display = 'block';
+                icon.classList.remove('visible');
+            } else {
+                btn.style.display = 'block';
+                icon.classList.remove('visible');
+            }
+            renderForum();
+        }
+
+        // =============================================
+        // РЕГИСТРАЦИЯ
+        // =============================================
+        document.getElementById('registerForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            clearDebugLog();
+            addDebugLog('🔵 Нажата кнопка регистрации', 'info');
+
+            const username = document.getElementById('regUsername').value.trim();
+            const password = document.getElementById('regPassword').value;
+            const passwordConfirm = document.getElementById('regPasswordConfirm').value;
+            const bio = document.getElementById('regBio').value.trim();
+            const avatar = document.getElementById('regAvatar').value.trim();
+
+            if (!username) { 
+                addDebugLog('❌ Имя не заполнено', 'error'); 
+                alert('Введите имя пользователя'); 
+                return; 
+            }
+            if (password.length < 6) { 
+                addDebugLog('❌ Пароль слишком короткий', 'error'); 
+                alert('Пароль должен быть минимум 6 символов'); 
+                return; 
+            }
+            if (password !== passwordConfirm) { 
+                addDebugLog('❌ Пароли не совпадают', 'error'); 
+                alert('Пароли не совпадают'); 
+                return; 
+            }
+
+            addDebugLog(`👤 Регистрация: ${username}`, 'info');
+
+            try {
+                const result = await registerUser(username, password, bio, avatar);
+                addDebugLog(`📥 Ответ: ${JSON.stringify(result).slice(0, 100)}`, 'info');
+
+                if (result.success) {
+                    setCurrentUser(result.user);
+                    addDebugLog(`✅ Регистрация успешна! ID: ${result.user.id}`, 'success');
+                    alert(`✅ Добро пожаловать, ${result.user.username}! Ваш ID: ${result.user.id}`);
+                    closeModal('registerModal');
+                    document.getElementById('registerForm').reset();
+                    initAuth();
+                } else {
+                    addDebugLog(`❌ Ошибка сервера: ${result.error}`, 'error');
+                    alert('❌ ' + result.error);
+                }
+            } catch (error) {
+                addDebugLog(`🔥 Критическая ошибка: ${error.message}`, 'error');
+                alert('❌ Ошибка соединения с сервером. Проверьте интернет и попробуйте снова.');
+            }
+        });
+
+        // =============================================
+        // ПРОФИЛЬ
+        // =============================================
+        document.getElementById('profileIcon').addEventListener('click', openProfileModal);
+
+        async function openProfileModal() {
+            const user = getCurrentUser();
+            if (!user) return;
+            try {
+                const userData = await getUserById(user.id);
+                if (!userData) { 
+                    alert('Пользователь не найден'); 
+                    clearCurrentUser(); 
+                    initAuth(); 
+                    return; 
+                }
+                if (userData.isBanned) { 
+                    alert('⚠️ Ваш аккаунт заблокирован!'); 
+                    clearCurrentUser(); 
+                    initAuth(); 
+                    return; 
+                }
+
+                document.getElementById('profileUsernameDisplay').textContent = userData.username;
+                document.getElementById('profileBioDisplay').textContent = userData.bio || 'Нет описания';
+                document.getElementById('profileIdDisplay').textContent = '🆔 ID: ' + userData.id;
+                document.getElementById('profileIdCopy').textContent = userData.id;
+                document.getElementById('profileLinkInput').value = getProfileLink(userData.id);
+
+                const statusDisplay = document.getElementById('profileStatusDisplay');
+                const tag = userData.tag || 'newcomer';
+                statusDisplay.innerHTML = `<span class="status-badge ${tag}">${tag.toUpperCase()}</span>`;
+
+                const avatarDisplay = document.getElementById('profileAvatarDisplay');
+                if (userData.avatar && userData.avatar.startsWith('http')) {
+                    avatarDisplay.style.backgroundImage = `url('${userData.avatar}')`;
+                    avatarDisplay.textContent = '';
+                } else {
+                    avatarDisplay.style.backgroundImage = 'none';
+                    avatarDisplay.textContent = userData.username.charAt(0).toUpperCase();
+                }
+
+                document.getElementById('profileUsernameInput').value = userData.username;
+                document.getElementById('profileBioInput').value = userData.bio || '';
+                document.getElementById('profileAvatarInput').value = userData.avatar || '';
+
+                const adminPanel = document.getElementById('adminPanel');
+                if (userData.tag === 'owner' || userData.tag === 'admin') {
+                    adminPanel.classList.add('visible');
+                } else {
+                    adminPanel.classList.remove('visible');
+                }
+                showModal('profileModal');
+            } catch (error) {
+                alert('Ошибка загрузки профиля');
+            }
+        }
+
+        document.getElementById('profileForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const user = getCurrentUser();
+            if (!user) return;
+            const newUsername = document.getElementById('profileUsernameInput').value.trim();
+            const newBio = document.getElementById('profileBioInput').value.trim();
+            const newAvatar = document.getElementById('profileAvatarInput').value.trim();
+            if (!newUsername) { 
+                alert('Имя не может быть пустым'); 
+                return; 
+            }
+            try {
+                const result = await updateUser(user.id, { username: newUsername, bio: newBio, avatar: newAvatar });
+                if (result.success) {
+                    const updated = await getUserById(user.id);
+                    setCurrentUser(updated);
+                    alert('✅ Профиль обновлён!');
+                    closeModal('profileModal');
+                    initAuth();
+                } else { 
+                    alert('❌ ' + result.error); 
+                }
+            } catch (error) { 
+                alert('Ошибка обновления профиля'); 
+            }
+        });
+
+        async function deleteAccount() {
+            const user = getCurrentUser();
+            if (!user) return;
+            if (!confirm('⚠️ Вы уверены, что хотите удалить аккаунт? Это необратимо!')) return;
+            try {
+                const result = await deleteUser(user.id);
+                if (result.success) { 
+                    clearCurrentUser(); 
+                    closeModal('profileModal'); 
+                    alert('🗑️ Аккаунт удалён.'); 
+                    initAuth(); 
+                } else { 
+                    alert('❌ ' + result.error); 
+                }
+            } catch (error) { 
+                alert('Ошибка удаления аккаунта'); 
+            }
+        }
+
+        function copyId() {
+            const id = document.getElementById('profileIdCopy').textContent;
+            navigator.clipboard.writeText(id).then(() => alert('✅ ID скопирован!')).catch(() => {
+                const input = document.createElement('input'); input.value = id; document.body.appendChild(input); input.select(); document.execCommand('copy'); document.body.removeChild(input); alert('✅ ID скопирован!');
+            });
+        }
+
+        function copyProfileLink() {
+            const link = document.getElementById('profileLinkInput').value;
+            navigator.clipboard.writeText(link).then(() => alert('✅ Ссылка скопирована!')).catch(() => {
+                const input = document.getElementById('profileLinkInput'); input.select(); document.execCommand('copy'); alert('✅ Ссылка скопирована!');
+            });
+        }
+
+        // =============================================
+        // АДМИН
+        // =============================================
+        async function banUser() {
+            const user = getCurrentUser(); if (!user) return;
+            const targetId = document.getElementById('adminTargetId').value.trim();
+            if (!targetId || targetId.length !== 9 || !/^\d{9}$/.test(targetId)) { 
+                alert('Введите 9-значный ID пользователя'); 
+                return; 
+            }
+            try {
+                const result = await banUserAPI(user.id, targetId);
+                if (result.success) { 
+                    alert('✅ Пользователь забанен'); 
+                    document.getElementById('adminTargetId').value = ''; 
+                } else { 
+                    alert('❌ ' + result.error); 
+                }
+            } catch (error) { 
+                alert('Ошибка бана'); 
+            }
+        }
+
+        async function unbanUser() {
+            const user = getCurrentUser(); if (!user) return;
+            const targetId = document.getElementById('adminTargetId').value.trim();
+            if (!targetId || targetId.length !== 9 || !/^\d{9}$/.test(targetId)) { 
+                alert('Введите 9-значный ID пользователя'); 
+                return; 
+            }
+            try {
+                const result = await unbanUserAPI(user.id, targetId);
+                if (result.success) { 
+                    alert('✅ Пользователь разбанен'); 
+                    document.getElementById('adminTargetId').value = ''; 
+                } else { 
+                    alert('❌ ' + result.error); 
+                }
+            } catch (error) { 
+                alert('Ошибка разбана'); 
+            }
+        }
+
+        // =============================================
+        // ПРОСМОТР ПРОФИЛЯ
+        // =============================================
+        async function openUserProfile(userId) {
+            try {
+                const userData = await getUserById(userId);
+                if (!userData) { 
+                    alert('❌ Пользователь не найден'); 
+                    return; 
+                }
+                document.getElementById('viewUsernameDisplay').textContent = userData.username;
+                document.getElementById('viewBioDisplay').textContent = userData.bio || 'Нет описания';
+                document.getElementById('viewIdDisplay').textContent = '🆔 ID: ' + userData.id;
+                const tag = userData.tag || 'newcomer';
+                document.getElementById('viewStatusDisplay').innerHTML = `<span class="status-badge ${tag}">${tag.toUpperCase()}</span>`;
+                const avatarDisplay = document.getElementById('viewAvatarDisplay');
+                if (userData.avatar && userData.avatar.startsWith('http')) {
+                    avatarDisplay.style.backgroundImage = `url('${userData.avatar}')`;
+                    avatarDisplay.textContent = '';
+                } else {
+                    avatarDisplay.style.backgroundImage = 'none';
+                    avatarDisplay.textContent = userData.username.charAt(0).toUpperCase();
+                }
+                showModal('viewProfileModal');
+            } catch (error) { 
+                alert('Ошибка загрузки профиля'); 
+            }
+        }
+
+        // =============================================
+        // ТЕМЫ
+        // =============================================
+        document.getElementById('regTrigger').addEventListener('click', () => { 
+            clearDebugLog(); 
+            showModal('registerModal'); 
+        });
+
+        async function renderForum() {
+            const container = document.getElementById('forumContent');
+            const user = getCurrentUser();
+            const isAdminUser = user && ['owner', 'admin', 'moderator'].includes(user.tag);
+            
+            try {
+                const topics = await getTopics();
+                if (!topics || topics.length === 0) {
+                    container.innerHTML = `
+                        <div class="empty-state">
+                            <h2>📭 Тем пока нет</h2>
+                            <p>Будь первым — создай новую тему.</p>
+                            ${isAdminUser ? `<button class="btn btn-warning" onclick="showModal('createTopicModal')">👑 Создать тему</button>` : ''}
+                        </div>
+                    `;
+                    return;
+                }
+                
+                let html = `<div class="forum-header"><div class="forum-title">📋 Все темы (${topics.length})</div>${isAdminUser ? `<button class="btn btn-warning" onclick="showModal('createTopicModal')">👑 Создать тему</button>` : ''}</div>`;
+                
+                for (const topic of topics) {
+                    html += `
+                        <div class="topic-item">
+                            <div class="topic-title">${escapeHtml(topic.title)} ${topic.category ? `<span style="font-size:12px;background:#2a2a2a;padding:2px 8px;border-radius:10px;color:#999;">${escapeHtml(topic.category)}</span>` : ''}</div>
+                            <div class="topic-meta">
+                                <span class="author" onclick="openUserProfile('${topic.authorId}')">👤 ${escapeHtml(topic.author)}</span>
+                                <span>📅 ${escapeHtml(topic.date)}</span>
+                                <span>💬 ${topic.replies || 0}</span>
+                                ${topic.authorTag === 'owner' ? '<span style="background:var(--warning);color:#000;padding:0 8px;border-radius:10px;">👑 Владелец</span>' : ''}
+                                ${isAdminUser ? `<button class="btn btn-danger btn-sm" onclick="deleteTopic('${topic.id}')">🗑️</button>` : ''}
+                            </div>
+                            <div class="topic-desc">${escapeHtml(topic.description)}</div>
+                        </div>
+                    `;
+                }
+                container.innerHTML = html;
+            } catch (error) {
+                container.innerHTML = `<div class="empty-state"><h2>⚠️ Ошибка загрузки</h2><p>Не удалось загрузить темы. Проверьте подключение к интернету.</p></div>`;
+            }
+        }
+
+        document.getElementById('createTopicForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const user = getCurrentUser();
+            if (!user) { 
+                alert('Войдите в аккаунт'); 
+                return; 
+            }
+            const title = document.getElementById('topicTitle').value.trim();
+            const desc = document.getElementById('topicDesc').value.trim();
+            const category = document.getElementById('topicCategory').value.trim();
+            if (!title || !desc) { 
+                alert('Заполните все поля'); 
+                return; 
+            }
+            try {
+                const result = await createTopicAPI(title, desc, user.username, user.id, category);
+                if (result.success) { 
+                    alert('✅ Тема создана!'); 
+                    closeModal('createTopicModal'); 
+                    document.getElementById('createTopicForm').reset(); 
+                    renderForum(); 
+                } else { 
+                    alert('❌ ' + result.error); 
+                }
+            } catch (error) { 
+                alert('Ошибка создания темы'); 
+            }
+        });
+
+        async function deleteTopic(topicId) {
+            const user = getCurrentUser();
+            if (!user) return;
+            if (!confirm('Удалить тему?')) return;
+            try {
+                const result = await deleteTopicAPI(topicId, user.id);
+                if (result.success) { 
+                    alert('✅ Тема удалена'); 
+                    renderForum(); 
+                } else { 
+                    alert('❌ ' + result.error); 
+                }
+            } catch (error) { 
+                alert('Ошибка удаления темы'); 
+            }
+        }
+
+        // =============================================
+        // URL ПАРАМЕТР
+        // =============================================
+        (function() {
+            try {
+                const params = new URLSearchParams(window.location.search);
+                const userId = params.get('user');
+                if (userId) {
+                    setTimeout(() => { 
+                        openUserProfile(userId); 
+                        window.history.replaceState({}, document.title, window.location.pathname); 
+                    }, 500);
+                }
+            } catch (e) {}
+        })();
+
+        // =============================================
+        // ЗАКРЫТИЕ МОДАЛОК ПО КЛИКУ ВНЕ
+        // =============================================
+        document.querySelectorAll('.modal').forEach(modal => {
+            modal.addEventListener('click', function(e) { 
+                if (e.target === this) this.classList.remove('active'); 
+            });
+        });
+
+        // =============================================
+        // ЗАПУСК
+        // =============================================
+        document.addEventListener('DOMContentLoaded', () => { 
+            initAuth(); 
+        });
+    </script>
+</body>
+</html>
